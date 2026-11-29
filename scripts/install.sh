@@ -17,12 +17,12 @@ cp -R "$APP_SRC" "$APP_DST"
 # Keep alive via LaunchAgent (restarts if it ever exits)
 mkdir -p "$LAUNCH_AGENTS"
 sed "s|__APP_PATH__|$APP_DST|g" "$PLIST_SRC" > "$PLIST_DST"
-launchctl unload "$PLIST_DST" 2>/dev/null || true
-launchctl load "$PLIST_DST"
-launchctl start com.clipvault.local 2>/dev/null || true
-
-# Also open once now
-open "$APP_DST"
+# Stop any running copies, then load KeepAlive agent (starts exactly one)
+killall ClipVault 2>/dev/null || true
+launchctl bootout "gui/$(id -u)/com.clipvault.local" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST_DST" 2>/dev/null || launchctl load "$PLIST_DST"
+launchctl enable "gui/$(id -u)/com.clipvault.local" 2>/dev/null || true
+launchctl kickstart -k "gui/$(id -u)/com.clipvault.local" 2>/dev/null || true
 
 echo ""
 echo "ClipVault installed."
